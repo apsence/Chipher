@@ -3,7 +3,7 @@
                     xmlns:controls="clr-namespace:Chipher.Controls">
     
     <Style x:Key="SettingsCardStyle" TargetType="controls:SettingsCard">
-    <Setter Property="Background" Value="{DynamicResource MidnightBlueBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource ContentBackgroundBrush}"/>
     <Setter Property="BorderBrush" Value="#2C2E3D"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="Padding" Value="3"/>

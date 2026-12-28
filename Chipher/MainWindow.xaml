@@ -7,10 +7,11 @@
         xmlns:services="clr-namespace:Chipher.Services.UI"
         xmlns:views="clr-namespace:Chipher.Views"
         Icon="pack://application:,,,/Chipher;component/Resources/Images/Window/app.ico"
+        RenderOptions.BitmapScalingMode="HighQuality"
 
         Title="MainWindow"
         Height="625"
-        Width="1050"
+        Width="1150"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -29,7 +30,7 @@
     <Grid>
         <!-- Слой 1: фон + содержимое, обрезанные по скруглению -->
         <services:ClippedBorder CornerRadius="6"
-                                Background="{StaticResource MidnightSecondaryBlueBrush}">
+                                Background="{DynamicResource PanelBackgroundBrush}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="35" />
@@ -42,14 +43,14 @@
                 <!-- Разделение окна: сайдбар + контент -->
                 <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="190" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
                     <!-- Сайдбар -->
                     <Border Grid.Column="0"
-                            Padding="12 10 0 0"
-                            BorderBrush="{StaticResource BorderBrush}"
+                            Padding="5 10 5 0"
+                            BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="0 0 1 0">
 
                         <Grid x:Name="SidebarRoot">
@@ -58,13 +59,12 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="40" />
                                     <RowDefinition Height="40" />
-                                    <RowDefinition Height="40" />
-                                    <RowDefinition Height="40" />
                                     <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 
                                 <controls:NavTabButton x:Name="AllPasswordsButton" Grid.Row="0"
-                                                       Style="{StaticResource SidebarNavTabStyle}"
+                                                       Style="{DynamicResource SidebarNavTabStyle}"
                                                        GroupName="MainNavigation"
                                                        Content="Все пароли"
                                                        Click="AllPasswordsButton_OnClick">
@@ -78,38 +78,8 @@
                                     </controls:NavTabButton.ActiveIconContent>
                                 </controls:NavTabButton>
 
-                                <controls:NavTabButton x:Name="FavoritesButton" Grid.Row="1"
-                                                       Style="{StaticResource SidebarNavTabStyle}"
-                                                       GroupName="MainNavigation"
-                                                       Content="Избранное"
-                                                       Click="AllPasswordsButton_OnClick">
-                                    <controls:NavTabButton.IconContent>
-                                        <Image Source="pack://application:,,,/Chipher;component/Resources/Images/UI/starGrey.png"
-                                               Width="20" Height="20" Margin="7.5,0" Stretch="Uniform" IsHitTestVisible="False"/>
-                                    </controls:NavTabButton.IconContent>
-                                    <controls:NavTabButton.ActiveIconContent>
-                                        <Image Source="pack://application:,,,/Chipher;component/Resources/Images/UI/star.png"
-                                               Width="20" Height="20" Margin="7.5,0" Stretch="Uniform" IsHitTestVisible="False"/>
-                                    </controls:NavTabButton.ActiveIconContent>
-                                </controls:NavTabButton>
-
-                                <controls:NavTabButton x:Name="FoldersButton" Grid.Row="2"
-                                                       Style="{StaticResource SidebarNavTabStyle}"
-                                                       GroupName="MainNavigation"
-                                                       Content="Папки"
-                                                       Click="AllPasswordsButton_OnClick">
-                                    <controls:NavTabButton.IconContent>
-                                        <Image Source="pack://application:,,,/Chipher;component/Resources/Images/UI/folderGrey.png"
-                                               Width="20" Height="20" Margin="7.5,0" Stretch="Uniform" IsHitTestVisible="False"/>
-                                    </controls:NavTabButton.IconContent>
-                                    <controls:NavTabButton.ActiveIconContent>
-                                        <Image Source="pack://application:,,,/Chipher;component/Resources/Images/UI/folder2.png"
-                                               Width="20" Height="20" Margin="7.5,0" Stretch="Uniform" IsHitTestVisible="False"/>
-                                    </controls:NavTabButton.ActiveIconContent>
-                                </controls:NavTabButton>
-
-                                <controls:NavTabButton x:Name="SettingsButton" Grid.Row="3"
-                                                       Style="{StaticResource SidebarNavTabStyle}"
+                                <controls:NavTabButton x:Name="SettingsButton" Grid.Row="1"
+                                                       Style="{DynamicResource SidebarNavTabStyle}"
                                                        GroupName="MainNavigation"
                                                        Content="Настройки"
                                                        Click="SettingsButton_OnClick">
@@ -123,15 +93,153 @@
                                     </controls:NavTabButton.ActiveIconContent>
                                 </controls:NavTabButton>
                                 
-                            <!-- Текст версии -->
-                            <TextBlock Grid.Row="4"
-                                       x:Name="VersionTextBlock"
-                                       HorizontalAlignment="Center"
-                                       Text="Version 1.0"
-                                       Foreground="{StaticResource TextSecondaryBrush}"
-                                       FontSize="12"
-                                       Margin="0,0,0,10" 
-                                       VerticalAlignment="Bottom"/>
+                            
+                            <Grid Grid.Row="3">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                
+                                <Button Grid.Row="0" 
+                                        Margin="0 0 0 10"
+                                        x:Name="UserAccountBox"
+                                        Padding="5"
+                                        Style="{DynamicResource SecondaryButtonStyle}"
+                                        IsHitTestVisible="False"
+                                        >
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        
+                                        <Border Grid.Column="0">
+                                            <Image 
+                                                Source="pack://application:,,,/Chipher;component/Resources/Images/UI/user2.png"
+                                                Width="35" Height="35" Stretch="Uniform" IsHitTestVisible="False"/>
+                                        </Border>
+                                        
+                                        <Border Grid.Column="1" Margin="5 0 5 0">
+                                            <StackPanel  Orientation="Vertical">
+                                                <TextBlock x:Name="UserEmailTextBlock"
+                                                           Text="email@example.com"
+                                                           FontSize="12"
+                                                ></TextBlock>
+                                            
+                                                <TextBlock x:Name="AccountTypeTextBlock"
+                                                           Text="Личный аккаунт"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                ></TextBlock>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Button>
+                                
+                                <Popup x:Name="ProfilePopup"
+                                       PlacementTarget="{Binding ElementName=UserAccountBox}"
+                                       Placement="Bottom"
+                                       HorizontalOffset="180"
+                                       VerticalOffset="-170"
+                                       AllowsTransparency="True"
+                                       StaysOpen="False"
+                                       PopupAnimation="None"
+                                       UseLayoutRounding="True"
+                                       SnapsToDevicePixels="True">
+                                    <Grid Margin="10"
+                                          UseLayoutRounding="True"
+                                          SnapsToDevicePixels="True"
+                                          TextOptions.TextFormattingMode="Display"
+                                          RenderOptions.ClearTypeHint="Enabled">
+                                    <!-- Margin нужен, чтобы DropShadowEffect не обрезался границей Popup -->
+                                    <Border Background="{DynamicResource WindowBackgroundBrush}"
+                                            CornerRadius="10">
+                                        <Border.Effect>
+                                            <DropShadowEffect Color="Black" BlurRadius="16" ShadowDepth="0" Opacity="0.5"/>
+                                        </Border.Effect>
+                                    </Border>
+
+                                    
+                                    <Border Background="{DynamicResource WindowBackgroundBrush}"
+                                            BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="10"
+                                            Padding="12">
+                                        <StackPanel>
+                                            <TextBlock x:Name="PopupEmailTextBlock"
+                                                       FontSize="13" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="Личный аккаунт"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       Margin="0,2,0,10"/>
+
+                                            <Button Content="Настройки"
+                                                    Style="{DynamicResource MainButtonStyle}"
+                                                    Height="32" Margin="0,0,0,4"
+                                                    Click="PopupSettings_Click"/>
+                                            <Button Content="Сменить мастер-пароль"
+                                                    Style="{DynamicResource MainButtonStyle}"
+                                                    Height="32" Margin="0,0,0,4"
+                                                    Click="PopupChangePassword_Click"/>
+                                            <Button Content="Выйти"
+                                                    Style="{DynamicResource DangerButtonStyle}"
+                                                    Height="32"
+                                                    Click="PopupLogout_Click"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                    
+                                </Popup>
+                                
+                                <Button x:Name="CheckForUpdatesButton" Grid.Row="1"
+                                        Style="{DynamicResource SecondaryButtonStyle}"
+                                        Height="35"
+                                        Margin="0 0 0 10"
+                                        Click="CheckForUpdatesButton_OnClick"
+                                        >
+                                    <StackPanel Orientation="Horizontal" 
+                                                VerticalAlignment="Center"
+                                                HorizontalAlignment="Center">
+                                        <Image x:Name="CheckUpdatesIcon"
+                                            Source="pack://application:,,,/Chipher;component/Resources/Images/UI/sync.png"
+                                               Width="20" Height="20" Margin="4,0" Stretch="Uniform" IsHitTestVisible="False"/>
+                                        <TextBlock x:Name="UpdateStatusTextBlock"
+                                                    Text="Проверить обновления"
+                                                   FontSize="12"
+                                                   ></TextBlock>
+                                    </StackPanel>
+                                    
+                                    
+                                </Button>
+                                
+                                <Grid x:Name="UpdateTrack" Grid.Row="2" Visibility="Collapsed"
+                                      Width="140" Height="6" ClipToBounds="True">
+                                    <Border Background="{DynamicResource CardBackgroundBrush}" CornerRadius="3"/>
+                                    <Border x:Name="UpdateFill"
+                                            Background="{DynamicResource AccentBrush}"
+                                            CornerRadius="3"
+                                            HorizontalAlignment="Left"
+                                            Width="0"/>
+                                </Grid>
+                                
+                                <Rectangle Grid.Row="3" Fill="{DynamicResource ContentBackgroundBrush}" Height="2" Stretch="Fill" Margin="0 10 0 5"></Rectangle>
+                                
+                                <!-- Текст версии -->
+                                <TextBlock  Grid.Row="4"
+                                    x:Name="VersionTextBlock"
+                                    HorizontalAlignment="Center"
+                                    Text="Версия 1.0.0"
+                                    Foreground="{DynamicResource TextSecondaryBrush}"
+                                    FontSize="12"
+                                    Margin="0,0,0,10" 
+                                />
+                            </Grid>
                             </Grid>
                             
                             <!-- Скользящий фон-подсветка (лежит под кнопками или поверх с IsHitTestVisible=False) -->
@@ -140,39 +248,20 @@
                     </Border>
 
                     <!-- Пользовательская область -->
-                    <Grid Grid.Column="1"
-                          Background="{StaticResource MidnightTertiaryBlueBrush}">
-                        
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"></ColumnDefinition>
-                            <ColumnDefinition Width="Auto"></ColumnDefinition>
-                        </Grid.ColumnDefinitions>
-                        
+                    
+                    <Border Grid.Column="1"
+                            Background="{DynamicResource WindowBackgroundBrush}">
                         <ContentControl x:Name="PageHost"/>
-                        
-                        <Button  Grid.Column="1"
-                                 Width="45"
-                                 Height="45"
-                                 Style="{StaticResource MainButtonStyle}"
-                                 HorizontalAlignment="Center"
-                                 VerticalAlignment="Top"
-                                 Margin="0 22 10 0">
-                            <Image Source="pack://application:,,,/Chipher;component/Resources/Images/UI/userGrey.png"
-                                   Stretch="Uniform"
-                                   Width="35"
-                                   Height="35"
-                                   IsHitTestVisible="False" />
-                        </Button>
-
-                    </Grid>
-                </Grid>
+                    </Border>
+                    
+            </Grid>
             </Grid>
         </services:ClippedBorder>
 
         <!-- Слой 2: рамка поверх, клипу не подвержена -->
         <Border x:Name="FrameBorder"
                 CornerRadius="6"
-                BorderBrush="{StaticResource BorderBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 IsHitTestVisible="False" />
     </Grid>

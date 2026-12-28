@@ -1,7 +1,10 @@
 ﻿using System.Windows;
 using Chipher.Data;
+using Chipher.Logging;
+using Chipher.Resources;
 using Chipher.Services;
 using Chipher.Views;
+using Velopack;
 
 namespace Chipher;
 
@@ -10,47 +13,66 @@ namespace Chipher;
 /// </summary>
 public partial class App : Application
 {
-    public static AutofillPipeServer PipeServer { get; } = new();
-    
-    public App()
+
+    [STAThread]
+    public static void Main(string[] args)
     {
-        // DispatcherUnhandledException += (s, e) =>
-        // {
-        //     MessageBox.Show(
-        //         $"{e.Exception.GetType().Name}: {e.Exception.Message}\n\n{e.Exception.StackTrace}",
-        //         "Unhandled exception");
-        //     e.Handled = true;
-        // };
-        //
-        // AppDomain.CurrentDomain.UnhandledException += (s, e) =>
-        // {
-        //     var ex = e.ExceptionObject as Exception;
-        //     MessageBox.Show(
-        //         $"AppDomain: {ex?.GetType().Name}: {ex?.Message}\n\n{ex?.StackTrace}",
-        //         "Unhandled (AppDomain)");
-        // };
+        // Обязательно первым: обрабатывает хуки установки/обновления/удаления.
+        // При хуке Velopack сам завершит процесс внутри Run().
+        // VelopackApp.Build().Run();
+
+        var app = new App();
+        app.InitializeComponent();
+        app.Run();
     }
     
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        var s = SettingsService.Current;
+        ThemeManager.Apply(s.Theme);
+        Logs.VerboseEnabled = s.VerboseLogging;
+        
+        bool startMinimized = s.StartMinimized && s.AutoStart;
+        
+        if(s.MinimizeToTray || s.StartMinimized) TrayIconService.Initialize();
+        
         DatabaseService.Initialize();
-        PipeServer.Start();
+
+        ClipboardClearService.Start(s.ClipboardClearSeconds);
+        AutoLockService.Start(s.AutoLockSeconds);
+        
+        // Стартуем только если разрешено в настройках.
+        // Дальше переключатель в SettingsView управляет этим в рантайме.
+        if (s.AutofillEnabled)
+            AutofillPipeServer.Start();
 
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
-
-        LoginView login = new();
-    
+        var login = new LoginView();
         if (login.ShowDialog() == true)
         {
-            MainWindow mainWindow = new(); // Создаем новый экземпляр главного окна
-            MainWindow = mainWindow; // Указываем wpf, какое окно теперь главное
+            var mainWindow = new MainWindow();
+            MainWindow = mainWindow;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             mainWindow.Show();
+            if (startMinimized)
+            {
+                // После успешного входа скрываем главное окно в трей
+                mainWindow.Loaded += (_, _) => mainWindow.Hide();
+            }
         }
         else
         {
             Shutdown();
         }
+        
+    }
+    
+    protected override void OnExit(ExitEventArgs e)
+    {
+        ClipboardClearService.Stop();
+        AutoLockService.Stop();
+        base.OnExit(e);
     }
 }

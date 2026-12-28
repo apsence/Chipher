@@ -7,7 +7,7 @@
              d:DesignHeight="300" d:DesignWidth="300">
     <!-- Header -->
     <Grid
-        Background="{StaticResource TitleBarBrush}"
+        Background="{DynamicResource TitleBarBrush}"
         MouseLeftButtonDown="TitleBar_MouseLeftButtonDown"
         >
 

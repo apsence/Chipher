@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace Chipher.Controls;
@@ -8,12 +9,16 @@ public partial class PasswordInput : UserControl
 {
     private bool _isPasswordVisible;
     private bool _isUpdating;
+    
+    public event EventHandler<string>? PasswordCopied;
 
     public PasswordInput()
     {
         InitializeComponent();
         ApplyLayout();
         UpdatePlaceholder();
+        // ловим команду Copy именно на внутреннем TextBox (где пароль показан)
+        CommandManager.AddPreviewExecutedHandler(PART_TextBox, OnTextBoxPreviewExecuted);
     }
 
     #region Layout
@@ -27,7 +32,7 @@ public partial class PasswordInput : UserControl
         var baseBottom = InputPadding.Bottom;
 
         // Если есть иконка слева, отступ должен быть не меньше 30px, иначе берем базовый (5)
-        var left = LeftIcon is not null ? Math.Max(baseLeft, 30) : baseLeft;
+        var left = LeftIcon is not null ? Math.Max(baseLeft, 15) : baseLeft;
 
         // Справа всегда нужно минимум 40px под кнопку-глаз (35 кнопка + 5 отступ)
         var right = Math.Max(baseRight, 40);
@@ -77,6 +82,17 @@ public partial class PasswordInput : UserControl
 
     #endregion
 
+    private void OnTextBoxPreviewExecuted(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (e.Command != ApplicationCommands.Copy) return;
+
+        var selected = PART_TextBox.SelectedText;
+        if (!string.IsNullOrEmpty(selected))
+            PasswordCopied?.Invoke(this, selected);
+
+        // e.Handled не ставим — иначе стандартное копирование не сработает
+    }
+    
     public event RoutedEventHandler? LostFocusOnInput;
 
     private void Input_LostFocus(object sender, RoutedEventArgs e)

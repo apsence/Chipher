@@ -286,6 +286,7 @@ public partial class LoginView
             HeaderButton.Visibility = Visibility.Hidden;
             LinksPanel.Visibility = Visibility.Visible;
             HintTextBlock.Visibility = Visibility.Collapsed;
+  
             ClearFields();
         }
     }

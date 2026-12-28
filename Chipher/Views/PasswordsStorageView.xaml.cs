@@ -13,6 +13,18 @@ namespace Chipher.Views;
 
 public partial class PasswordsStorageView : UserControl
 {
+    
+    public static readonly DependencyProperty ShowFavoritesOnlyProperty =
+        DependencyProperty.Register(
+            nameof(ShowFavoritesOnly), typeof(bool), typeof(PasswordsStorageView),
+            new PropertyMetadata(false, (d, _) => ((PasswordsStorageView)d)._view?.Refresh()));
+
+    public bool ShowFavoritesOnly
+    {
+        get => (bool)GetValue(ShowFavoritesOnlyProperty);
+        set => SetValue(ShowFavoritesOnlyProperty, value);
+    }
+    
     private readonly VaultRepository _repo = new();
     private ListCollectionView? _view;
     private DispatcherTimer? _searchTimer;
@@ -95,9 +107,13 @@ public partial class PasswordsStorageView : UserControl
     
     private bool FilterPredicate(object obj)
     {
+        if (obj is not VaultItem item) return false;
+        
+        if (ShowFavoritesOnly && !item.IsFavorite)
+            return false;
+        
         var q = SearchQuery;
         if (string.IsNullOrWhiteSpace(q)) return true;
-        if (obj is not VaultItem item) return false;
 
         return Contains(item.SiteName, q)
                || Contains(item.Url, q)
@@ -125,8 +141,12 @@ public partial class PasswordsStorageView : UserControl
     // Избранное — переключаем и сразу пишем в БД
     private void ToggleFavorite(VaultItem item)
     {
-        item.IsFavorite = !item.IsFavorite;
-        _repo.UpdateFavorite(item.Id,  AuthService.CurrentUserId, item.IsFavorite);
+        var newValue = !item.IsFavorite;
+
+        _repo.UpdateFavorite(item.Id, AuthService.CurrentUserId, newValue);
+        item.IsFavorite = newValue; 
+
+        _view?.Refresh();             // если ShowFavoritesOnly=true, запись исчезнет из списка
     }
 
     // Редактирование — открываем диалог
@@ -191,5 +211,10 @@ public partial class PasswordsStorageView : UserControl
             if (result is not null) return result;
         }
         return null;
+    }
+
+    private void ShowFavoriteButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        ShowFavoritesOnly = !ShowFavoritesOnly;
     }
 }

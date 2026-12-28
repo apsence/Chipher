@@ -1,14 +1,26 @@
 ﻿using System.IO;
 using System.Text.Json;
+using Chipher.Helpers;
 using Chipher.Logging;
+using Chipher.Services;
 
 namespace Chipher.Resources;
 
 public sealed class AppSettings
 {
-    public bool RememberEmail { get; set; }
-    public string? LastEmail { get; set; }
+    public string Theme { get; set; } = "Midnight";        // "White" | "Midnight"
     public bool AutoStart { get; set; }
+    public bool RememberEmail { get; set; }
+    public string? LastEmail { get; set; } = string.Empty;
+    public int ClipboardClearSeconds { get; set; } = 30;   // 0 = никогда
+    public int AutoLockSeconds { get; set; } = 300;        // 0 = никогда
+    public bool VerboseLogging { get; set; }
+    public bool AutofillEnabled { get; set; }
+    public bool AutoUpdateEnabled { get; set; }
+    public bool MinimizeToTray { get; set; } = true;
+    public bool StartMinimized { get; set; }
+    public string? ExtensionId { get; set; } = string.Empty;
+    public DateTime? LastAutofillUtc { get; set; }
 }
 
 public static class SettingsService
@@ -47,5 +59,28 @@ public static class SettingsService
         {
             Logs.For("app").Error("Ошибка сохранения настроек", ex);
         }
+    }
+    
+    public static void ResetToDefaults()
+    {
+        _current = new AppSettings();
+        Save();
+        ApplyAllSettings();
+    }
+    
+    private static void ApplyAllSettings()
+    {
+        // Реестр автозапуска
+        if (Current.AutoStart) StartupHelper.EnableAutoStart();
+        else StartupHelper.DisableAutoStart();
+
+        // Сервисы
+        ClipboardClearService.UpdateTimeout(Current.ClipboardClearSeconds);
+        AutoLockService.UpdateTimeout(Current.AutoLockSeconds);
+        Logs.VerboseEnabled = Current.VerboseLogging;
+        AutofillPipeServer.SetEnabled(Current.AutofillEnabled);
+
+        // Тема
+        ThemeManager.Apply(Current.Theme);
     }
 }

@@ -45,54 +45,52 @@
                     SearchQuery="{Binding DataContext.SearchQuery,
                            RelativeSource={RelativeSource AncestorType=UserControl}}"
                     FontSize="14" FontWeight="SemiBold"
-                    Foreground="{StaticResource TextPrimaryBrush}"
-                    HighlightBrush="{StaticResource AccentBrush}"
+                    Foreground="{DynamicResource TextPrimaryBrush}"
+                    HighlightBrush="{DynamicResource AccentBrush}"
                     properties:TextBlockSelection.IsEnabled="True"/>
 
                 <controls:HighlightTextBlock
                     SourceText="{Binding Url}"
                     SearchQuery="{Binding DataContext.SearchQuery,
                            RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                    HighlightBrush="{StaticResource AccentBrush}"
+                    FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                    HighlightBrush="{DynamicResource AccentBrush}"
                     properties:TextBlockSelection.IsEnabled="True"/>
             </StackPanel>
 
             <!-- Вертикальный разделитель -->
-            <Rectangle Grid.Column="2" Fill="{StaticResource AccentBrush}" Width="1" VerticalAlignment="Stretch"/>
+            <Rectangle Grid.Column="2" Fill="{DynamicResource AccentBrush}" Width="1" VerticalAlignment="Stretch"/>
 
             <!-- Пароль: точки или реальный -->
             <TextBlock Grid.Column="3"
                        Text="&#x25CF;&#x25CF;&#x25CF;&#x25CF;&#x25CF;&#x25CF;&#x25CF;&#x25CF;"
-                       Foreground="{StaticResource TextSecondaryBrush}"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
                        FontFamily="Consolas"
                        VerticalAlignment="Center"
                        Margin="15,0,20,0"/>
 
             <!-- Кнопки действий -->
             <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                <!-- <Button Style="{StaticResource IconButtonStyle}" -->
-                <!--         Command="{Binding DataContext.TogglePasswordCommand, -->
-                <!--                       RelativeSource={RelativeSource AncestorType=ListBox}}" -->
-                <!--         CommandParameter="{Binding}"> -->
-                <!--      -->
-                <!--     <Image Source="pack://application:,,,/Chipher;component/Resources/Images/UI/hideEye.png" -->
-                <!--            Stretch="Uniform" -->
-                <!--            Width="20" -->
-                <!--            Height="20"></Image> -->
-                <!--      -->
-                <!-- </Button> -->
-
                 <Button Style="{StaticResource IconButtonStyle}" Margin="5,0"
                         Command="{Binding DataContext.ToggleFavoriteCommand,
-                                      RelativeSource={RelativeSource AncestorType=ListBox}}"
+                  RelativeSource={RelativeSource AncestorType=ListBox}}"
                         CommandParameter="{Binding}">
-                    
-                    <Image Source="pack://application:,,,/Chipher;component/Resources/Images/UI/starGrey.png"
-                           Stretch="Uniform"
-                           Width="20"
-                           Height="20"></Image>
-                    
+                    <controls:StateContentControl IsActive="{Binding IsFavorite}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center">
+                        <controls:StateContentControl.Content>
+                            <Image Source="pack://application:,,,/Chipher;component/Resources/Images/UI/starGrey.png"
+                                   Width="20" Height="20"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </controls:StateContentControl.Content>
+                        <controls:StateContentControl.ActiveContent>
+                            <Image Source="pack://application:,,,/Chipher;component/Resources/Images/UI/starFill.png"
+                                   Width="20" Height="20"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </controls:StateContentControl.ActiveContent>
+                    </controls:StateContentControl>
                 </Button>
 
                 <Button Style="{StaticResource IconButtonStyle}"
@@ -123,7 +121,7 @@
     </DataTemplate>
 
     <Style x:Key="PasswordRowContainerStyle" TargetType="ListBoxItem">
-        <Setter Property="Background" Value="{StaticResource MidnightAccentBlueBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
         <Setter Property="Margin" Value="0,0,0,8" />
         <Setter Property="Padding" Value="10" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" /> <!-- Убираем пунктирную рамку фокуса -->
@@ -140,10 +138,6 @@
                         <ContentPresenter />
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <!-- <Setter TargetName="Bd" Property="Background" Value="{StaticResource MidnightSecondaryBlueBrush}" /> -->
-                            <!-- <Setter Property="Cursor" Value="Hand"></Setter> -->
-                        </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="#5B8DEF" />
                         </Trigger>

@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.ComponentModel;
+using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -6,7 +7,10 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using Chipher.Data;
+using Chipher.Logging;
 using Chipher.Resources;
+using Chipher.Services;
 using Chipher.Views;
 
 namespace Chipher;
@@ -16,6 +20,10 @@ namespace Chipher;
 /// </summary>
 public partial class MainWindow : Window
 {
+    private readonly VaultRepository _repo = new VaultRepository();
+    
+    private static bool _isExiting;
+    
     public MainWindow()
     {
         InitializeComponent();
@@ -29,9 +37,39 @@ public partial class MainWindow : Window
         
         Loaded += (_, _) => SidebarIndicator.MoveTo(AllPasswordsButton, animate: false);
         UpdateAppMetadata();
+        
+        // Popup не следует за окном — закрываем при перемещении/деактивации
+        LocationChanged += (_, _) => ProfilePopup.IsOpen = false;
+        SizeChanged     += (_, _) => ProfilePopup.IsOpen = false;
+        Deactivated     += (_, _) => ProfilePopup.IsOpen = false;
+
+        LoadUserEmail();
     }
     
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (SettingsService.Current.MinimizeToTray && !_isExiting)
+        {
+            e.Cancel = true;
+            this.Hide();
+            return;
+        }
+
+        base.OnClosing(e);
+    }
     
+    public static void RequestExit()
+    {
+        _isExiting = true;
+    }
+    
+    private void LoadUserEmail()
+    {
+        var email = _repo.GetUserEmail(AuthService.CurrentUserId);
+        UserEmailTextBlock.Text = string.IsNullOrWhiteSpace(email)
+            ? "email@example.com"
+            : email;
+    }
     
     #region WindowCorners
     
@@ -126,8 +164,6 @@ public partial class MainWindow : Window
         var button = page switch
         {
             Page.AllPasswords => AllPasswordsButton,
-            Page.Favorites    => FavoritesButton,
-            Page.Folders      => FoldersButton,
             Page.Settings     => SettingsButton,
             _ => null
         };
@@ -141,8 +177,6 @@ public partial class MainWindow : Window
     private void UpdateActiveButton(Page page)
     {
         AllPasswordsButton.IsChecked = page == Page.AllPasswords;
-        FavoritesButton.IsChecked   = page == Page.Favorites;
-        FoldersButton.IsChecked     = page == Page.Folders;
         SettingsButton.IsChecked    = page == Page.Settings;
     }
 
@@ -166,4 +200,99 @@ public partial class MainWindow : Window
         VersionTextBlock.Text = "Версия: " + meta.Version;
     }
     #endregion
+
+    private CancellationTokenSource? _statusResetCts;
+    private const string DefaultCheckButtonText = "Проверить обновления";
+    
+    private async void ShowStatusTemporarily(string text, int seconds = 3)
+    {
+        _statusResetCts?.Cancel();
+        _statusResetCts?.Dispose();
+        _statusResetCts = new CancellationTokenSource();
+        var ct = _statusResetCts.Token;
+        
+        CheckUpdatesIcon.Visibility = Visibility.Collapsed;
+
+        UpdateStatusTextBlock.Text = text;
+
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(seconds), ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return; // текст уже заменён новым вызовом — не трогаем
+        }
+
+        UpdateStatusTextBlock.Text = DefaultCheckButtonText;
+        CheckForUpdatesButton.IsEnabled = true;
+        CheckUpdatesIcon.Visibility = Visibility.Visible;
+    }
+    
+    private async void CheckForUpdatesButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        CheckForUpdatesButton.IsEnabled = false;
+        UpdateStatusTextBlock.Text = "Проверка...";
+        CheckUpdatesIcon.Visibility = Visibility.Hidden;
+        UpdateFill.Width = 0;
+
+        try
+        {
+            var info = await UpdateService.CheckAsync();
+            if (info is null)
+            {
+                UpdateStatusTextBlock.Text = "Актуальная версия";
+                ShowStatusTemporarily("Актуальная версия");
+                return;
+            }
+
+            UpdateStatusTextBlock.Text = $"Доступна версия {info.TargetFullRelease.Version}";
+            UpdateTrack.Visibility = Visibility.Visible;
+
+            await UpdateService.DownloadAsync(info, p =>
+            {
+                Dispatcher.InvokeAsync(() =>
+                {
+                    UpdateFill.Width = UpdateTrack.ActualWidth * p / 100.0;
+                    UpdateStatusTextBlock.Text = $"Загрузка... {p}%";
+                });
+            });
+
+            UpdateStatusTextBlock.Text = "Установка обновления...";
+            UpdateService.ApplyAndRestart(info);
+            // строки ниже не выполнятся — процесс будет перезапущен Velopack
+        }
+        catch (Exception ex)
+        {
+            Logs.For("app").Error("Update failed", ex);
+            UpdateStatusTextBlock.Text = "Не удалось обновить";
+            ShowStatusTemporarily("Ошибка");
+        }
+        
+    }
+    
+    private void UserAccountBox_Click(object sender, RoutedEventArgs e)
+    {
+        // Текст заполняем вручную: Popup не наследует DataContext
+        PopupEmailTextBlock.Text = SettingsService.Current.LastEmail ?? "email@example.com";
+        ProfilePopup.IsOpen = !ProfilePopup.IsOpen;
+    }
+
+    private void PopupSettings_Click(object sender, RoutedEventArgs e)
+    {
+        ProfilePopup.IsOpen = false;
+        NavigateTo(Page.Settings);
+    }
+
+    private void PopupChangePassword_Click(object sender, RoutedEventArgs e)
+    {
+        ProfilePopup.IsOpen = false; // закрываем до открытия диалога
+        // new ChangeMasterPasswordView { Owner = this }.ShowDialog();
+    }
+
+    private void PopupLogout_Click(object sender, RoutedEventArgs e)
+    {
+        ProfilePopup.IsOpen = false;
+        // AuthService.ClearSession(); ... показать LoginView / перезапуск
+    }
 }

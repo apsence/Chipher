@@ -4,6 +4,10 @@ namespace Chipher.Logging;
 
 public sealed class FileLogger
 {
+    private const long MaxBytes = 512 * 1024;
+    private readonly string _filePath;
+    private readonly object _lock = new();
+    
     public enum LogStyle
     {
         Normal,
@@ -11,9 +15,6 @@ public sealed class FileLogger
     }
     
     private static readonly string LogsFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Chipher", "Logs");
-
-    private readonly string _filePath;
-    private readonly object _lock = new();
     
     public FileLogger(string name) => _filePath = Path.Combine(LogsFolder, $"{name}.log");
     
@@ -25,14 +26,44 @@ public sealed class FileLogger
     public void Error(string message, Exception? ex = null)
         => WriteToFile("ERROR", ex is null ? message : $"{message}\n{ex}");
     
+    public void Verbose(string message) => WriteToFile("VERBOSE", message);
+    
     private void WriteToFile(string level, string message)
     {
+        if (level == "VERBOSE" && !Logs.VerboseEnabled) return;
+
+        lock (_lock)
+        {
+            try
+            {
+                Directory.CreateDirectory(LogsFolder);
+                RotateIfNeeded();
+
+                string line = $"{DateTime.Now:HH:mm:ss.fff} [{level}] {message}";
+                using var fs = new FileStream(_filePath, FileMode.Append, FileAccess.Write,
+                    FileShare.ReadWrite, 4096, FileOptions.None);
+                using var sw = new StreamWriter(fs, new UTF8Encoding(false));
+                sw.WriteLine(line);
+            }
+            catch { }
+        }
+    }
+
+    private void RotateIfNeeded()
+    {
+        if (!File.Exists(_filePath)) return;
+        if (new FileInfo(_filePath).Length < MaxBytes) return;
+
+        var backup = _filePath + ".1";
         try
         {
-            Directory.CreateDirectory(LogsFolder);
-            string line = $"{DateTime.Now:HH:mm:ss.fff} [{level}] {message}\n";
-            lock (_lock) File.AppendAllText(_filePath, line, Encoding.UTF8);
+            if (File.Exists(backup)) File.Delete(backup);
+            File.Move(_filePath, backup);
         }
-        catch { /* лог не должен ронять приложение */ }
+        catch
+        {
+            // файл может держать читатель без FileShare.Delete — не критично,
+            // допишем в текущий, следующий вызов попробует снова
+        }
     }
 }

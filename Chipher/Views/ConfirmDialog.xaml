@@ -8,20 +8,12 @@
         Background="Transparent"
         ResizeMode="NoResize"
         SizeToContent="WidthAndHeight"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         ShowInTaskbar="False">
-
-    <Window.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Chipher;component/Resources/Styles/Buttons.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </Window.Resources>
 
     <Grid>
         <!-- Слой 1: содержимое с маской по скруглению -->
-        <services:ClippedBorder CornerRadius="8" Background="{StaticResource MidnightTertiaryBlueBrush}">
+        <services:ClippedBorder CornerRadius="8" Background="{DynamicResource WindowBackgroundBrush}">
             <Grid Margin="20" MinWidth="320" MaxWidth="420">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>   <!-- заголовок + X -->
@@ -34,8 +26,9 @@
                       MouseLeftButtonDown="Header_DragMove" Margin="0,0,0,12">
                     <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
                                FontSize="16" FontWeight="SemiBold"
-                               Foreground="{StaticResource TextPrimaryBrush}"
-                               VerticalAlignment="Center"/>
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False"/>
                     <Button HorizontalAlignment="Right"
                             Style="{StaticResource IconButtonStyle}"
                             Width="30" Height="30"
@@ -50,7 +43,7 @@
                 <TextBlock Grid.Row="1"
                            Text="{Binding Message, RelativeSource={RelativeSource AncestorType=Window}}"
                            TextWrapping="Wrap"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            FontSize="13"
                            Margin="0,0,0,20"/>
 
@@ -58,7 +51,7 @@
                 <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="{Binding CancelText, RelativeSource={RelativeSource AncestorType=Window}}"
                             Style="{StaticResource PrimaryButtonStyle}"
-                            Background="{StaticResource ButtonHoverOverlay}"
+                            Background="{DynamicResource ButtonHoverOverlay}"
                             Width="100" Height="34" Margin="0,0,8,0"
                             IsCancel="True"
                             Click="CancelButton_Click"/>
@@ -73,7 +66,7 @@
 
         <!-- Слой 2: рамка -->
         <Border CornerRadius="8"
-                BorderBrush="{StaticResource BorderBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 IsHitTestVisible="False"/>
     </Grid>

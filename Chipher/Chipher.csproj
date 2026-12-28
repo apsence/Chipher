@@ -9,24 +9,24 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <None Remove="Resources\Images\UI\showEye.png"/>
-        <None Remove="Resources\Images\UI\rightLeftArrow.png"/>
-        <None Remove="Resources\Images\UI\user.png"/>
-        <None Remove="Resources\Images\UI\favorite.png"/>
-        <None Remove="Resources\Images\UI\folder.png"/>
-        <None Remove="Resources\Images\UI\padlock.png"/>
-        <None Remove="Resources\Images\UI\settings.png"/>
-        <None Remove="Resources\Images\UI\bluePadlock.png"/>
-        <Resource Include="Resources\Images\UI\bluePadlock.png"/>
+        <None Remove="Resources\Images\UI\showEye.png" />
+        <None Remove="Resources\Images\UI\rightLeftArrow.png" />
+        <None Remove="Resources\Images\UI\user.png" />
+        <None Remove="Resources\Images\UI\favorite.png" />
+        <None Remove="Resources\Images\UI\folder.png" />
+        <None Remove="Resources\Images\UI\padlock.png" />
+        <None Remove="Resources\Images\UI\settings.png" />
+        <None Remove="Resources\Images\UI\bluePadlock.png" />
+        <Resource Include="Resources\Images\UI\bluePadlock.png" />
         <Resource Include="Resources\Images\UI\uploadImageGrey.png" />
-        <None Remove="Resources\Images\UI\link.png"/>
-        <Resource Include="Resources\Images\UI\linkGray.png"/>
-        <None Remove="Resources\Images\UI\singleUser.png"/>
-        <Resource Include="Resources\Images\UI\singleUserGray.png"/>
-        <None Remove="Resources\Images\UI\keyGrey.png"/>
-        <Resource Include="Resources\Images\UI\keyGrey.png"/>
-        <None Remove="Resources\Images\UI\penLightGray.png"/>
-        <Resource Include="Resources\Images\UI\penLightGray.png"/>
+        <None Remove="Resources\Images\UI\link.png" />
+        <Resource Include="Resources\Images\UI\linkGray.png" />
+        <None Remove="Resources\Images\UI\singleUser.png" />
+        <Resource Include="Resources\Images\UI\singleUserGray.png" />
+        <None Remove="Resources\Images\UI\keyGrey.png" />
+        <Resource Include="Resources\Images\UI\keyGrey.png" />
+        <None Remove="Resources\Images\UI\penLightGray.png" />
+        <Resource Include="Resources\Images\UI\penLightGray.png" />
         <None Remove="Resources\Images\UI\folderGrey.png" />
         <Resource Include="Resources\Images\UI\folderGrey.png" />
         <None Remove="Resources\Images\UI\hideEyeGrey.png" />
@@ -70,12 +70,56 @@
         <Resource Include="Resources\Images\UI\folder2.png" />
         <None Remove="Resources\Images\UI\input2.png" />
         <Resource Include="Resources\Images\UI\input.png" />
+        <None Remove="Resources\Images\UI\windows.png" />
+        <Resource Include="Resources\Images\UI\windows.png" />
+        <None Remove="Resources\Images\UI\paint-palette.png" />
+        <Resource Include="Resources\Images\UI\paint-palette.png" />
+        <None Remove="Resources\Images\UI\letter.png" />
+        <Resource Include="Resources\Images\UI\letter.png" />
+        <None Remove="Resources\Images\UI\clipboard.png" />
+        <Resource Include="Resources\Images\UI\clipboard.png" />
+        <None Remove="Resources\Images\UI\successfully.png" />
+        <Resource Include="Resources\Images\UI\successfully.png" />
+        <None Remove="Resources\Images\UI\searchInDocument.png" />
+        <Resource Include="Resources\Images\UI\searchInDocument.png" />
+        <None Remove="Resources\Images\UI\failed.png" />
+        <Resource Include="Resources\Images\UI\failed.png" />
+        <None Remove="Resources\Images\UI\extension.png" />
+        <Resource Include="Resources\Images\UI\extension.png" />
+        <None Remove="Resources\Images\UI\key.png" />
+        <Resource Include="Resources\Images\UI\key.png" />
+        <None Remove="Resources\Images\UI\external-link.png" />
+        <Resource Include="Resources\Images\UI\external-link.png" />
+        <None Remove="Resources\Images\UI\github.png" />
+        <Resource Include="Resources\Images\UI\github.png" />
+        <None Remove="Resources\Images\UI\github-hovered.png" />
+        <Resource Include="Resources\Images\UI\github-hovered.png" />
+        <None Remove="Resources\Images\UI\github-pressed.png" />
+        <Resource Include="Resources\Images\UI\github-pressed.png" />
+        <None Remove="Resources\Images\UI\warning.png" />
+        <Resource Include="Resources\Images\UI\warning.png" />
+        <None Remove="Resources\Images\UI\starFill.png" />
+        <Resource Include="Resources\Images\UI\starFill.png" />
+        <None Remove="Resources\Images\UI\www.png" />
+        <Resource Include="Resources\Images\UI\www.png" />
+        <None Remove="Resources\Images\UI\changes.png" />
+        <Resource Include="Resources\Images\UI\changes.png" />
+        <None Remove="Resources\Images\UI\user2.png" />
+        <Resource Include="Resources\Images\UI\user2.png" />
+        <None Remove="Resources\Images\UI\hide-app.png" />
+        <Resource Include="Resources\Images\UI\hide-app.png" />
+        <None Remove="Resources\Images\UI\app-error.png" />
+        <Resource Include="Resources\Images\UI\app-error.png" />
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="BCrypt.Net-Next" Version="4.2.0"/>
-        <PackageReference Include="FluentValidation" Version="12.2.0"/>
-        <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0"/>
+        <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
+        <PackageReference Include="FluentValidation" Version="12.2.0" />
+        <PackageReference Include="H.NotifyIcon.Wpf" Version="2.5.0-dev.2" />
+        <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
+        <PackageReference Include="SQLite3MC.PCLRaw.bundle" Version="2.8.0" />
+        <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
+        <PackageReference Include="Velopack" Version="1.2.161" />
     </ItemGroup>
 
     <ItemGroup>
@@ -94,6 +138,11 @@
 
     <ItemGroup>
       <Resource Include="Resources\Images\UI\settings.png" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ApplicationDefinition Remove="App.xaml" />
+      <Page Include="App.xaml" />
     </ItemGroup>
 
 </Project>

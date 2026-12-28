@@ -4,6 +4,7 @@ public class Logs
 {
     private static readonly Dictionary<string, FileLogger> Loggers = new();
     private static readonly object LoggerLock = new();
+    public static bool VerboseEnabled { get; set; }
 
     public static FileLogger For(string name)
     {

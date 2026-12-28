@@ -131,6 +131,21 @@ public class VaultRepository
             .ToList();
         
     }
+    
+    /// <summary>Возвращает Email пользователя по его Id или null, если пользователь не найден.</summary>
+    public string? GetUserEmail(int userId)
+    {
+        if (userId <= 0) return null;
+
+        using var connection = DatabaseService.GetConnection();
+        using var command = connection.CreateCommand();
+
+        command.CommandText = "SELECT Email FROM Users WHERE Id = @userId LIMIT 1;";
+        command.Parameters.AddWithValue("@userId", userId);
+
+        var result = command.ExecuteScalar();
+        return result as string;
+    }
 
     private static string? NormalizeHost(string input)
     {
@@ -140,4 +155,6 @@ public class VaultRepository
             ? uri.Host.ToLowerInvariant().TrimStart('w', 'w', 'w', '.')
             : null;
     }
+    
+    
 }

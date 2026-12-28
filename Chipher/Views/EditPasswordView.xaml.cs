@@ -1,4 +1,6 @@
 ﻿using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Chipher.Helpers;
@@ -55,11 +57,9 @@ public partial class EditPasswordView : Window
             WindowHeader.Text = "Добавление пароля";
             SaveButton.Content = "Сохранить пароль";
         }
-    }
-
-    private void CloseWindowButton_OnClick(object sender, RoutedEventArgs e)
-    {
-        Close();
+        
+        PasswordInput.PasswordCopied += (_, copied) =>
+            ClipboardClearService.NotifyCopied(copied);
     }
 
     private void PasswordInput_LostFocus(object sender, RoutedEventArgs e)

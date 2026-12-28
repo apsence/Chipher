@@ -1,70 +1,118 @@
-﻿using System.Diagnostics;
+﻿using System;
 using System.IO;
 using System.IO.Pipes;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
-using Chipher.Data; 
+using System.Threading;
+using System.Threading.Tasks;
+using Chipher.Data;
 using Chipher.Logging;
+using Chipher.Resources;
 
 namespace Chipher.Services;
 
-public sealed class AutofillPipeServer
+public static class AutofillPipeServer
 {
-    private static readonly FileLogger Log = Logs.For("pipe");
-    
-    private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    public static DateTime? LastSuccessUtc { get; private set; }
+    public static event Action? Changed;
     
     private const string PipeName = "ChipherAutofillPipe";
-    private readonly VaultRepository _repo = new();
-
-    public void Start()
+    private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        var thread = new Thread(Run) { IsBackground = true, Name = "AutofillPipe" };
-        thread.Start();
+        PropertyNameCaseInsensitive = true
+    };
+
+    private static readonly FileLogger Log = Logs.For("pipe");
+    private static readonly VaultRepository Repo = new();
+    private static readonly object StateLock = new();
+
+    private static CancellationTokenSource? _cts;
+    private static Task? _runTask;
+
+    public static bool IsRunning
+    {
+        get { lock (StateLock) { return _cts is not null; } }
     }
 
-    private void Run()
+    /// <summary>Запуск (идемпотентный). Если уже запущен — ничего не делает.</summary>
+    public static void Start()
     {
-        Log.Info("Pipe server started", FileLogger.LogStyle.Section);
-        while (true)
+        lock (StateLock)
+        {
+            if (_cts is not null) return;
+
+            _cts = new CancellationTokenSource();
+            var ct = _cts.Token;
+            _runTask = Task.Run(() => RunAsync(ct), ct);
+            Log.Info("Pipe server started", FileLogger.LogStyle.Section);
+        }
+    }
+
+    /// <summary>Остановка с ожиданием завершения текущей обработки.</summary>
+    public static void Stop()
+    {
+        CancellationTokenSource? cts;
+        Task? task;
+
+        lock (StateLock)
+        {
+            cts = _cts;
+            task = _runTask;
+            _cts = null;
+            _runTask = null;
+        }
+
+        if (cts is null) return;
+
+        try
+        {
+            cts.Cancel();
+            try { task?.Wait(TimeSpan.FromSeconds(2)); }
+            catch (AggregateException) { /* OperationCanceledException внутри — норма */ }
+        }
+        finally
+        {
+            cts.Dispose();
+        }
+
+        Log.Info("Pipe server stopped", FileLogger.LogStyle.Section);
+    }
+
+    public static void SetEnabled(bool enabled)
+    {
+        if (enabled) Start();
+        else Stop();
+    }
+
+    private static async Task RunAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
         {
             try
             {
-                using var server = new NamedPipeServerStream(
+                await using var server = new NamedPipeServerStream(
                     PipeName, PipeDirection.InOut, 5,
-                    PipeTransmissionMode.Byte, PipeOptions.None);
+                    PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
 
-                Log.Info("Waiting for connection...");
-                server.WaitForConnection();
-                Log.Info("Client connected");
+                Log.Verbose("Waiting for connection...");
 
-                using var reader = new StreamReader(server, Utf8NoBom, false, 1024, leaveOpen: true);
-                using var writer = new StreamWriter(server, Utf8NoBom, 1024, leaveOpen: true) { AutoFlush = true };
-                
-                var readTask = Task.Run(() => reader.ReadLine());
-                if (!readTask.Wait(TimeSpan.FromSeconds(5)))
+                try
                 {
-                    Log.Error("Readline timeout — closing connection");
-                    continue;
+                    await server.WaitForConnectionAsync(ct);
                 }
-                var line = readTask.Result;
-                Log.Info($"Request: {line}");
-
-                if (string.IsNullOrWhiteSpace(line))
+                catch (OperationCanceledException)
                 {
-                    Log.Info("Empty request, closing");
-                    continue;
+                    break; // Stop() вызван, выходим
                 }
 
-                var req = JsonSerializer.Deserialize<AutofillRequest>(line,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                Log.Info($"Parsed domain: {req?.Domain}");
-
-                var response = Handle(req!);
-                Log.Info($"Response: {response}");
-
-                writer.WriteLine(response);
-                Log.Info("Response sent");
+                Log.Verbose("Client connected");
+                await HandleClientAsync(server, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
             }
             catch (Exception ex)
             {
@@ -73,26 +121,92 @@ public sealed class AutofillPipeServer
         }
     }
 
-    private string Handle(AutofillRequest req)
+    private static async Task HandleClientAsync(NamedPipeServerStream server, CancellationToken ct)
     {
-        if(AuthService.CurrentUserId == 0) 
+        try
+        {
+            using var reader = new StreamReader(server, Utf8NoBom, false, 1024, leaveOpen: true);
+            using var writer = new StreamWriter(server, Utf8NoBom, 1024, leaveOpen: true) { AutoFlush = true };
+
+            string? line;
+            using (var readCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                readCts.CancelAfter(TimeSpan.FromSeconds(5));
+                try
+                {
+                    line = await reader.ReadLineAsync(readCts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    if (ct.IsCancellationRequested)
+                        return; // сервер останавливают — не считаем это таймаутом
+                    Log.Warn("Readline timeout — closing connection");
+                    return;
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                Log.Warn("Empty request, closing");
+                return;
+            }
+
+            Log.Verbose($"Request: {line}");
+
+            var req = JsonSerializer.Deserialize<AutofillRequest>(line, JsonOptions);
+            if (req?.Domain is null)
+            {
+                await writer.WriteLineAsync(JsonSerializer.Serialize(new { error = "Не удалось определить сайт" }));
+                return;
+            }
+
+            var response = Handle(req);
+            await writer.WriteLineAsync(response);
+        }
+        catch (OperationCanceledException)
+        {
+            // Stop() посреди обработки — тихо выходим
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"EXCEPTION in HandleClient: {ex}");
+        }
+    }
+
+    private static string Handle(AutofillRequest req)
+    {
+        var userId = AuthService.CurrentUserId;
+        var key = AuthService.CurrentEncryptionKey;
+
+        if (userId == 0 || key is null || key.Length == 0)
+        {
+            Log.Info($"Handled domain={req.Domain}: not signed in");
             return JsonSerializer.Serialize(new { error = "Войдите в Chipher" });
+        }
 
-        var items = _repo.FindByHost(AuthService.CurrentUserId, req.Domain!);
+        var items = Repo.FindByHost(userId, req.Domain!);
         if (items.Count == 0)
+        {
+            Log.Info($"Handled domain={req.Domain}: no items");
             return JsonSerializer.Serialize(new { error = "Пароль для этого сайта не найден" });
+        }
 
+        LastSuccessUtc = DateTime.UtcNow;
+        SettingsService.Current.LastAutofillUtc = LastSuccessUtc;
+        SettingsService.Save();
+        Changed?.Invoke();
+        
         var result = items.Select(item => new
         {
-            id       = item.Id,
+            id = item.Id,
             siteName = item.SiteName,
-            login    = item.Login,
-            password = CryptoService.DecryptVaultPassword(
-                item.PasswordEncrypted, AuthService.CurrentEncryptionKey)
+            login = item.Login,
+            password = CryptoService.DecryptVaultPassword(item.PasswordEncrypted, key)
         }).ToArray();
 
+        Log.Info($"Handled domain={req.Domain}: {result.Length} item(s)");
         return JsonSerializer.Serialize(new { items = result });
     }
-    
+
     private sealed record AutofillRequest(string? Domain);
 }

@@ -76,7 +76,6 @@
 <!-- Сайдбар: текст по центру, без акцентного Foreground -->
 <Style x:Key="SidebarNavTabStyle" TargetType="controls:NavTabButton"
        BasedOn="{StaticResource NavTabButtonStyle}">
-    <Setter Property="HorizontalContentAlignment" Value="Center"/>
 </Style>
 
 <!-- Настройки: текст слева, Padding, акцентный цвет у активного -->

@@ -5,8 +5,8 @@ using Chipher.Logging;
 
 namespace Chipher.NativeHost;
 
-internal static class Program
-{
+internal static class NativeHost
+{    
     private static readonly FileLogger Log = Logs.For("nativehost");
     
     private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
@@ -54,14 +54,14 @@ internal static class Program
 
     private static string QueryChipher(string domain)
     {
-        Log.Info($"Query for {domain}");
+        Logs.VerboseEnabled = ReadVerboseFlag();
+        Log.Verbose($"Query for {domain}");
         try
         {
             using var pipe = new NamedPipeClientStream(".", PipeName,
                 PipeDirection.InOut, PipeOptions.None, System.Security.Principal.TokenImpersonationLevel.None);
-            Log.Info("Сonnecting...");
             pipe.Connect(2000);
-            Log.Info("Сonnected");
+            Log.Verbose("Connected");
 
             using var writer = new StreamWriter(pipe, Utf8NoBom, bufferSize: 1024, leaveOpen: true) { AutoFlush = true };
             using var reader = new StreamReader(pipe, Utf8NoBom, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
@@ -69,7 +69,7 @@ internal static class Program
             writer.WriteLine(JsonSerializer.Serialize(new { domain }));
             
             var line = reader.ReadLine();
-            Log.Info($"Got: {line}");
+            Log.Verbose($"Got response: {(string.IsNullOrWhiteSpace(line) ? "empty" : $"{line.Length} chars")}");
 
             if (string.IsNullOrWhiteSpace(line))
             {
@@ -90,7 +90,7 @@ internal static class Program
         }
         catch (TimeoutException)
         {
-            Log.Error("TIMEOUT in Connect");
+            Log.Warn("TIMEOUT in Connect");
             return JsonSerializer.Serialize(new { error = "Превышено время ожидания" });
         }
         catch (Exception ex)
@@ -100,6 +100,20 @@ internal static class Program
         }
     }
 
+    private static bool ReadVerboseFlag()
+    {
+        try
+        {
+            var path = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Chipher", "settings.json");
+            if (!File.Exists(path)) return false;
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            return doc.RootElement.TryGetProperty("VerboseLogging", out var v)
+                   && v.ValueKind == JsonValueKind.True;
+        }
+        catch { return false; }
+    }
     
     // Чтение сообщения от Chrome
     static string ReadMessage()
