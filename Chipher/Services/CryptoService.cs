@@ -103,4 +103,38 @@ public static class CryptoService
 
         return Encoding.UTF8.GetString(plainBytes);
     }
+    
+    /// <summary>Шифрует vaultKey ключом KEK (AES-GCM, существующий формат).</summary>
+    public static string WrapVaultKey(byte[] vaultKey, byte[] kek)
+        => EncryptVaultPassword(Convert.ToBase64String(vaultKey), kek);
+
+    public static byte[] UnwrapVaultKey(string wrapped, byte[] kek)
+        => Convert.FromBase64String(DecryptVaultPassword(wrapped, kek));
+
+    /// <summary>Генерирует recovery-код вида XXXX-XXXX-... (32 base32-символа).</summary>
+    public static string GenerateRecoveryCode()
+    {
+        const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // без I, O, 0, 1
+        var bytes = RandomNumberGenerator.GetBytes(20); // 160 бит
+        var chars = new char[32];
+
+        // base32-энкодинг 20 байт → 32 символа
+        int bitBuffer = 0, bitsInBuffer = 0, ci = 0;
+        foreach (var b in bytes)
+        {
+            bitBuffer = (bitBuffer << 8) | b;
+            bitsInBuffer += 8;
+            while (bitsInBuffer >= 5)
+            {
+                bitsInBuffer -= 5;
+                chars[ci++] = alphabet[(bitBuffer >> bitsInBuffer) & 31];
+            }
+        }
+        if (bitsInBuffer > 0)
+            chars[ci] = alphabet[(bitBuffer << (5 - bitsInBuffer)) & 31];
+
+        // группировка по 4
+        return string.Join("-",
+            Enumerable.Range(0, 8).Select(i => new string(chars, i * 4, 4)));
+    }
 }

@@ -110,6 +110,8 @@
         <Resource Include="Resources\Images\UI\hide-app.png" />
         <None Remove="Resources\Images\UI\app-error.png" />
         <Resource Include="Resources\Images\UI\app-error.png" />
+        <None Remove="Resources\Images\UI\idea.png" />
+        <Resource Include="Resources\Images\UI\idea.png" />
     </ItemGroup>
 
     <ItemGroup>

@@ -1,9 +1,27 @@
 ﻿using Chipher.Models;
+using Microsoft.Data.Sqlite;
 
 namespace Chipher.Data;
 
+public sealed class UserRecord
+{
+    public int Id { get; init; }
+    public string Email { get; init; } = "";
+    public string PasswordHash { get; init; } = "";
+    public string KeySalt { get; init; } = "";
+    public string? RecoverySalt { get; init; }
+    public string? VaultKeyPasswordWrapped { get; init; }
+    public string? VaultKeyRecoveryWrapped { get; init; }
+}
+
 public class VaultRepository
 {
+    
+    private const string UserSelectColumns =
+        "Id, Email, PasswordHash, KeySalt, " +
+        "RecoverySalt, RecoveryKeyEncrypted, " +
+        "VaultKeyPasswordWrapped, VaultKeyRecoveryWrapped";
+    
     /// <summary>Возвращает все записи пользователя из БД (пароль — в зашифрованном виде).</summary>
     public List<VaultItem> GetByUser(int userId)
     {
@@ -156,5 +174,87 @@ public class VaultRepository
             : null;
     }
     
+    public UserRecord? FindUserByEmail(string email)
+    {
+        using var connection = DatabaseService.GetConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+                              SELECT Id, Email, PasswordHash, KeySalt,
+                                     RecoverySalt,
+                                     VaultKeyPasswordWrapped, VaultKeyRecoveryWrapped
+                              FROM Users WHERE Email = @email LIMIT 1;
+                              """;
+        command.Parameters.AddWithValue("@email", email);
+
+        using var reader = command.ExecuteReader();
+        if (!reader.Read()) return null;
+
+        return new UserRecord
+        {
+            Id = reader.GetInt32(0),
+            Email = reader.GetString(1),
+            PasswordHash = reader.GetString(2),
+            KeySalt = reader.GetString(3),
+            RecoverySalt = reader.IsDBNull(4) ? null : reader.GetString(4),
+            VaultKeyPasswordWrapped = reader.IsDBNull(5) ? null : reader.GetString(5),
+            VaultKeyRecoveryWrapped = reader.IsDBNull(6) ? null : reader.GetString(6),
+        };
+    }
+    
+    public void UpdateUserPasswordAndVaultKey(int userId,
+        string passwordHash, string keySalt, string vaultKeyPasswordWrapped)
+    {
+        using var connection = DatabaseService.GetConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+                              UPDATE Users
+                              SET PasswordHash = @h, KeySalt = @s, VaultKeyPasswordWrapped = @w
+                              WHERE Id = @id;
+                              """;
+        command.Parameters.AddWithValue("@h", passwordHash);
+        command.Parameters.AddWithValue("@s", keySalt);
+        command.Parameters.AddWithValue("@w", vaultKeyPasswordWrapped);
+        command.Parameters.AddWithValue("@id", userId);
+        command.ExecuteNonQuery();
+    }
+    
+    public void UpdateUserRecovery(int userId, string? recoverySalt)
+    {
+        using var connection = DatabaseService.GetConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+                              UPDATE Users
+                              SET RecoverySalt = @s,
+                              WHERE Id = @id;
+                              """;
+        command.Parameters.AddWithValue("@s", (object?)recoverySalt ?? DBNull.Value);
+        command.Parameters.AddWithValue("@id", userId);
+        command.ExecuteNonQuery();
+    }
+    
+    /// <summary>Пользователь по Id (для смены пароля, настроек, recovery).</summary>
+    public UserRecord? GetUserById(int userId)
+    {
+        if (userId <= 0) return null;
+
+        using var connection = DatabaseService.GetConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT {UserSelectColumns} FROM Users WHERE Id = @userId LIMIT 1;";
+        command.Parameters.AddWithValue("@userId", userId);
+
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadUser(reader) : null;
+    }
+
+    private static UserRecord ReadUser(SqliteDataReader reader) => new()
+    {
+        Id = reader.GetInt32(0),
+        Email = reader.GetString(1),
+        PasswordHash = reader.GetString(2),
+        KeySalt = reader.GetString(3),
+        RecoverySalt = reader.IsDBNull(4) ? null : reader.GetString(4),
+        VaultKeyPasswordWrapped = reader.GetString(5),
+        VaultKeyRecoveryWrapped = reader.IsDBNull(6) ? null : reader.GetString(6),
+    };
     
 }

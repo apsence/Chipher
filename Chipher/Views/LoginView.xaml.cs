@@ -3,7 +3,9 @@ using System.Windows.Controls;
 using Chipher.Helpers;
 using ValidationResult = FluentValidation.Results.ValidationResult;
 using System.Security.Cryptography;
+using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using Chipher.Data;
 using Chipher.Resources;
 using Chipher.Services;
@@ -305,60 +307,103 @@ public partial class LoginView
     }
 
     private void Register()
+{
+    string email = EmailBox.Text.Trim();
+    string password = PasswordInput.Password;
+
+    try
     {
-        string email = EmailBox.Text.Trim();
-        string password = PasswordInput.Password;
+        // 1. Соль и ключ от пароля (PBKDF2)
+        byte[] keySaltBytes = RandomNumberGenerator.GetBytes(16);
+        string keySaltBase64 = Convert.ToBase64String(keySaltBytes);
+        byte[] passwordKey = CryptoService.DeriveKey(password, keySaltBytes);
 
-        try
-        {
-            // 1. Хешируем мастер-пароль (BCrypt сам сгенерирует соль для хеша)
-            string passwordHash = CryptoService.HashMasterPassword(password);
+        // 2. Хеш мастер-пароля (BCrypt)
+        string passwordHash = CryptoService.HashMasterPassword(password);
 
-            // 2. Генерируем соль для PBKDF2 (из неё потом будет создан AES-ключ для паролей)
-            byte[] saltBytes = RandomNumberGenerator.GetBytes(16);
-            string keySaltBase64 = Convert.ToBase64String(saltBytes);
+        // 3. Постоянный vaultKey + обёртка паролем
+        byte[] vaultKey = RandomNumberGenerator.GetBytes(32);
+        string vaultKeyPasswordWrapped = CryptoService.WrapVaultKey(vaultKey, passwordKey);
 
-            // 3. Сохраняем в базу
-            using var connection = DatabaseService.GetConnection();
-            using var command = connection.CreateCommand();
+        // 4. Recovery-код + обёртка vaultKey кодом
+        string recoveryCode = CryptoService.GenerateRecoveryCode(); // для показа
+        string normalizedCode = NormalizeRecoveryCode(recoveryCode); // для DeriveKey
+        byte[] recoverySaltBytes = RandomNumberGenerator.GetBytes(16);
+        string recoverySaltBase64 = Convert.ToBase64String(recoverySaltBytes);
+        byte[] recoveryKey = CryptoService.DeriveKey(normalizedCode, recoverySaltBytes);
+        string vaultKeyRecoveryWrapped = CryptoService.WrapVaultKey(vaultKey, recoveryKey);
 
-            command.CommandText = """
-                                  INSERT INTO Users (Email, PasswordHash, KeySalt, CreatedAt)
-                                  VALUES (@email, @hash, @salt, @createdAt);
-                                  """;
+        // 5. INSERT ... RETURNING Id (SQLite3MC поддерживает RETURNING)
+        using var connection = DatabaseService.GetConnection();
+        using var command = connection.CreateCommand();
 
-            command.Parameters.AddWithValue("@email", email);
-            command.Parameters.AddWithValue("@hash", passwordHash);
-            command.Parameters.AddWithValue("@salt", keySaltBase64);
-            command.Parameters.AddWithValue("@createdAt", DateTime.UtcNow.ToString("O"));
+        command.CommandText = """
+            INSERT INTO Users
+                (Email, PasswordHash, KeySalt, CreatedAt,
+                RecoverySalt,
+                 VaultKeyPasswordWrapped, VaultKeyRecoveryWrapped)
+            VALUES
+                (@email, @hash, @salt, @createdAt,
+                @recoverySalt,
+                 @vaultKeyPasswordWrapped, @vaultKeyRecoveryWrapped)
+            RETURNING Id;
+            """;
 
-            command.ExecuteNonQuery();
+        command.Parameters.AddWithValue("@email", email);
+        command.Parameters.AddWithValue("@hash", passwordHash);
+        command.Parameters.AddWithValue("@salt", keySaltBase64);
+        command.Parameters.AddWithValue("@createdAt", DateTime.UtcNow.ToString("O"));
+        command.Parameters.AddWithValue("@recoverySalt", recoverySaltBase64);
+        command.Parameters.AddWithValue("@vaultKeyPasswordWrapped", vaultKeyPasswordWrapped);
+        command.Parameters.AddWithValue("@vaultKeyRecoveryWrapped", vaultKeyRecoveryWrapped);
 
-            // 4. Успешная регистрация!
-            // Возвращаем пользователя на страницу входа
-            MoveToPage = PagesEnum.Login;
-            ChangeRegVisibility();
+        int userId = Convert.ToInt32(command.ExecuteScalar());
 
-            // Показываем сообщение об успехе
-            HintTextBlock.Content = "Регистрация прошла успешно! Войдите в аккаунт.";
-            HintTextBlock.Visibility = Visibility.Visible;
+        // 6. Показываем код восстановления ОДИН раз
+        ShowRecoveryCode(recoveryCode);
 
-            // Предзаполняем Email на форме входа, чтобы пользователю не вводить его заново
-            EmailBox.Text = email;
-        }
-        catch (SqliteException ex) when (ex.SqliteErrorCode == 19) // 19 = Ошибка ограничения (UNIQUE)
-        {
-            // Пользователь с таким email уже существует
-            HintTextBlock.Content = "Пользователь с таким Email уже зарегистрирован.";
-            HintTextBlock.Visibility = Visibility.Visible;
-        }
-        catch (Exception ex)
-        {
-            // Любая другая ошибка (проблемы с диском, БД и т.д.)
-            HintTextBlock.Content = $"Ошибка при регистрации: {ex.Message}";
-            HintTextBlock.Visibility = Visibility.Visible;
-        }
+        // 7. Возврат на страницу входа
+        MoveToPage = PagesEnum.Login;
+        ChangeRegVisibility();
+
+        HintTextBlock.Content = "Регистрация прошла успешно! Войдите в аккаунт.";
+        HintTextBlock.Visibility = Visibility.Visible;
+        EmailBox.Text = email;
     }
+    catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
+    {
+        HintTextBlock.Content = "Пользователь с таким Email уже зарегистрирован.";
+        HintTextBlock.Visibility = Visibility.Visible;
+    }
+    catch (Exception ex)
+    {
+        HintTextBlock.Content = $"Ошибка при регистрации: {ex.Message}";
+        HintTextBlock.Visibility = Visibility.Visible;
+    }
+}
+
+private static string NormalizeRecoveryCode(string code)
+    => code.Replace("-", "").Trim().ToUpperInvariant();
+
+private void ShowRecoveryCode(string recoveryCode)
+{
+    var alert = new Alert("Код восстановления", tb =>
+    {
+        Chipher.Helpers.Properties.TextBlockSelection.SetIsEnabled(tb, true);
+        tb.TextWrapping = TextWrapping.Wrap;
+
+        tb.Inlines.Add(new Run("Сохраните этот код. Он показывается один раз и нужен для восстановления доступа.\n\n"));
+        tb.Inlines.Add(new Run(recoveryCode)
+        {
+            FontFamily = new FontFamily("Consolas"),
+            FontWeight = FontWeights.Bold
+        });
+        tb.Inlines.Add(new Run("\n\nБез кода восстановление пароля невозможно."));
+    }, "Я сохранил");
+
+    alert.Owner = Window.GetWindow(this);
+    alert.ShowDialog();
+}
 
     #region debug 
     
@@ -380,4 +425,13 @@ public partial class LoginView
     }
 
     #endregion
+
+    private void ForgetPasswordButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        var recoveryView = new RecoveryView() {Owner = this};
+        if (recoveryView.ShowDialog() == true)
+        {
+            
+        }
+    }
 }

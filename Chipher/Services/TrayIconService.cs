@@ -2,6 +2,7 @@
 using H.NotifyIcon;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
+using Chipher.Views;
 
 namespace Chipher.Services;
 
@@ -39,10 +40,28 @@ public static class TrayIconService
 
     public static void ShowMainWindow()
     {
-        var main = Application.Current.MainWindow;
-        if (main is null) return;
+        var app = Application.Current;
+        if (app is null) return;
 
-        main.Show();
+        // Если ещё не вошли — сначала просим мастер-пароль
+        if (AuthService.CurrentUserId == 0)
+        {
+            var login = new LoginView();
+            if (login.ShowDialog() != true)
+                return;
+        }
+
+        var main = app.MainWindow;
+        if (main is null)
+        {
+            main = new MainWindow();
+            app.MainWindow = main;
+            app.ShutdownMode = ShutdownMode.OnMainWindowClose;
+        }
+
+        if (!main.IsVisible)
+            main.Show();
+
         if (main.WindowState == WindowState.Minimized)
             main.WindowState = WindowState.Normal;
 

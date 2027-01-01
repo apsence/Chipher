@@ -23,7 +23,7 @@
                     <Ellipse x:Name="Thumb"
                              Width="18"
                              Height="18"
-                             Fill="#E8EAF0"
+                             Fill="{DynamicResource ToggleSwitchBrush}"
                              HorizontalAlignment="Left"
                              Margin="3">
                         <Ellipse.RenderTransform>
@@ -47,6 +47,8 @@
                                 <TranslateTransform X="18"/>
                             </Setter.Value>
                         </Setter>
+                        
+                        <Setter TargetName="Thumb" Property="Fill" Value="{DynamicResource ToggleSwitchEnabledBrush}"/>
                     </Trigger>
 
                     <!-- Наведение -->

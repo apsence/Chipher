@@ -20,6 +20,7 @@
     <!-- ─── Поверхности (светлая иерархия) ───────────────────── -->
     <Color x:Key="WindowBackgroundColor">#F3F4F6</Color>   <!-- LightTertiaryColor -->
     <Color x:Key="PanelBackgroundColor">#E5E7EB</Color>    <!-- LightSecondaryColor -->
+    <Color x:Key="TitlebarBackgroundColor">#B1C2C6</Color>
     <Color x:Key="ContentBackgroundColor">#FFFFFF</Color>
     <Color x:Key="CardBackgroundColor">#FFFFFF</Color>
 
@@ -29,7 +30,7 @@
     <SolidColorBrush x:Key="CardBackgroundBrush"    Color="{StaticResource CardBackgroundColor}" />
 
     <!-- Алиасы -->
-    <SolidColorBrush x:Key="TitleBarBrush"          Color="{StaticResource PanelBackgroundColor}" />
+    <SolidColorBrush x:Key="TitleBarBrush"          Color="{StaticResource TitlebarBackgroundColor}" />
     <SolidColorBrush x:Key="SidebarBrush"           Color="{StaticResource PanelBackgroundColor}" />
     <SolidColorBrush x:Key="ContentPaneBrush"       Color="{StaticResource ContentBackgroundColor}" />
     <SolidColorBrush x:Key="InputBackgroundBrush"   Color="#FFFFFF" />
@@ -74,4 +75,10 @@
     <SolidColorBrush x:Key="IconForegroundBrush"  Color="#1A1B20" />
     <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#E5E7EB" />
     <SolidColorBrush x:Key="BadgeForegroundBrush" Color="#5B6B8F" />
+    
+    <Color x:Key="ToggleSwitchColor">#C4C1D0 </Color>
+    <SolidColorBrush x:Key="ToggleSwitchBrush" Color="{StaticResource ToggleSwitchColor}" />
+    
+    <Color x:Key="ToggleSwitchEnabledColor">#FFFFFF </Color>
+    <SolidColorBrush x:Key="ToggleSwitchEnabledBrush" Color="{StaticResource ToggleSwitchEnabledColor}" />
 </ResourceDictionary>

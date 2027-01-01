@@ -52,11 +52,14 @@ public static class DatabaseService
         using var command = connection.CreateCommand();
         command.CommandText = """
             CREATE TABLE IF NOT EXISTS Users (
-                Id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                Email           TEXT NOT NULL UNIQUE,
-                PasswordHash    TEXT NOT NULL,
-                KeySalt         TEXT NOT NULL,
-                CreatedAt       TEXT NOT NULL
+                Id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+                Email                   TEXT NOT NULL UNIQUE,
+                PasswordHash            TEXT NOT NULL,
+                KeySalt                 TEXT NOT NULL,
+                CreatedAt               TEXT NOT NULL,
+                RecoverySalt            TEXT NULL,
+                VaultKeyPasswordWrapped TEXT NULL,
+                VaultKeyRecoveryWrapped TEXT NULL
             );
 
             CREATE TABLE IF NOT EXISTS VaultItems (
@@ -76,6 +79,24 @@ public static class DatabaseService
             CREATE INDEX IF NOT EXISTS IX_VaultItems_UserId ON VaultItems(UserId);
             """;
         command.ExecuteNonQuery();
+    }
+    
+    private static void EnsureColumnExists(SqliteConnection conn, string table, string column, string definition)
+    {
+        using (var check = conn.CreateCommand())
+        {
+            check.CommandText = $"PRAGMA table_info({table});";
+            using var reader = check.ExecuteReader();
+            while (reader.Read())
+            {
+                if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                    return;
+            }
+        }
+
+        using var alter = conn.CreateCommand();
+        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition};";
+        alter.ExecuteNonQuery();
     }
 
     public static SqliteConnection GetConnection()

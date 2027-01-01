@@ -21,7 +21,7 @@ public static class StartupHelper
         var value = new StringBuilder();
         value.Append('"').Append(exePath).Append('"');
 
-        key.SetValue(AppName, value.ToString());
+        key.SetValue(AppName, $"\"{exePath}\" --autostart");
     }
 
     public static void DisableAutoStart()

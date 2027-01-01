@@ -76,4 +76,10 @@
     <SolidColorBrush x:Key="IconForegroundBrush"  Color="#FFFFFF" />
     <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#333333" />
     <SolidColorBrush x:Key="BadgeForegroundBrush" Color="#AAAAAA" />
+    
+    <Color x:Key="ToggleSwitchColor">#C4C1D0 </Color>
+    <SolidColorBrush x:Key="ToggleSwitchBrush" Color="{StaticResource ToggleSwitchColor}" />
+    
+    <Color x:Key="ToggleSwitchEnabledColor">#FFFFFF </Color>
+    <SolidColorBrush x:Key="ToggleSwitchEnabledBrush" Color="{StaticResource ToggleSwitchEnabledColor}" />
 </ResourceDictionary>

@@ -34,7 +34,7 @@
                             Width="30" Height="30"
                             Click="CloseButton_Click">
                         <Path Data="M 0,0 L 10,10 M 10,0 L 0,10"
-                              Stroke="White" StrokeThickness="2"
+                              Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="2"
                               Width="15" Height="15" Stretch="Uniform"/>
                     </Button>
                 </Grid>

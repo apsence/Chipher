@@ -15,23 +15,11 @@
 
         Title="Вход"
         Width="425"
-        Height="425"
+        Height="475"
         Background="Transparent"
         AllowsTransparency="True"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None">
-
-    <Window.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Chipher;component/Resources/Styles/Buttons.xaml" />
-                <ResourceDictionary Source="/Chipher;component/Resources/Styles/Input.xaml" />
-                <ResourceDictionary Source="/Chipher;component/Resources/Styles/Links.xaml" />
-                <ResourceDictionary Source="/Chipher;component/Resources/Styles/TextBlocks.xaml" />
-                <ResourceDictionary Source="/Chipher;component/Resources/Styles/CheckBoxes.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </Window.Resources>
 
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome
@@ -112,11 +100,13 @@
                                    Content="Поле должно содержать символ @"
                                    Visibility="Collapsed"
                                    Width="200"
-                                   Margin="0 0 20 10" />
+                                   HorizontalAlignment="Center"
+                                   Margin="0 0 0 10"/>
 
                             <!-- Контейнер для полей ввода -->
                             <Grid HorizontalAlignment="Center" Width="250">
                                 <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
@@ -157,6 +147,7 @@
                                 <!-- Подтверждение пароля -->
                                 <controls:PasswordInput Grid.Row="2"
                                                         x:Name="ConfirmPasswordInput"
+                                                        Margin="0 0 0 5"
                                                         Visibility="Collapsed"
                                                         PasswordBoxStyle="{StaticResource MidnightPasswordBoxStyle}"
                                                         TextBoxStyle="{StaticResource MidnightTextBoxStyle}"
@@ -164,6 +155,7 @@
                                                         LeftIcon="pack://application:,,,/Chipher;component/Resources/Images/UI/keyGrey.png"
                                                         Placeholder="Подтверждение"
                                                         LostFocusOnInput="ConfirmPasswordInput_LostFocus" />
+                                
                             </Grid>
 
                             <Grid Margin="24 0 0 0" x:Name="LinksPanel">
@@ -193,7 +185,8 @@
                                     Grid.Column="1"
                                     x:Name="ForgetPasswordButton"
                                     Content="Забыли пароль?"
-                                    Style="{StaticResource LinkButtonStyle}" />
+                                    Style="{StaticResource LinkButtonStyle}"
+                                    Click="ForgetPasswordButton_OnClick"/>
 
                                 <CheckBox
                                     Grid.Row="2"
@@ -212,13 +205,7 @@
                                     Style="{StaticResource PrimaryButtonStyle}" />
                         </StackPanel>
                     </Border>
-
-                    <TextBlock Text="Version"
-                               FontSize="11"
-                               Foreground="{DynamicResource TextTertiaryBrush}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Bottom"
-                               Margin="0 0 0 6" />
+                    
                 </Grid>
             </Grid>
         </services:ClippedBorder>

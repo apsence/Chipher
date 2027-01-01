@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using Chipher.Data;
+using Chipher.Helpers;
 using Chipher.Logging;
 using Chipher.Resources;
 using Chipher.Services;
@@ -13,13 +14,16 @@ namespace Chipher;
 /// </summary>
 public partial class App : Application
 {
+    private static string[] _startupArgs = Array.Empty<string>();
 
     [STAThread]
     public static void Main(string[] args)
     {
+        _startupArgs = args;
+        
         // Обязательно первым: обрабатывает хуки установки/обновления/удаления.
         // При хуке Velopack сам завершит процесс внутри Run().
-        // VelopackApp.Build().Run();
+        VelopackApp.Build().Run();
 
         var app = new App();
         app.InitializeComponent();
@@ -34,7 +38,9 @@ public partial class App : Application
         ThemeManager.Apply(s.Theme);
         Logs.VerboseEnabled = s.VerboseLogging;
         
-        bool startMinimized = s.StartMinimized && s.AutoStart;
+        // Фактический запуск Windows + оба флага настройки
+        bool isAutostartLaunch = IsAutostartLaunch;
+        bool startMinimized = isAutostartLaunch && s.AutoStart && s.StartMinimized;
         
         if(s.MinimizeToTray || s.StartMinimized) TrayIconService.Initialize();
         
@@ -49,6 +55,13 @@ public partial class App : Application
             AutofillPipeServer.Start();
 
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        if (startMinimized)
+        {
+            // Старт в трее: никаких окон. Вход и MainWindow — по «Показать» из трея.
+            return;
+        }
+        
         var login = new LoginView();
         if (login.ShowDialog() == true)
         {
@@ -56,11 +69,7 @@ public partial class App : Application
             MainWindow = mainWindow;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             mainWindow.Show();
-            if (startMinimized)
-            {
-                // После успешного входа скрываем главное окно в трей
-                mainWindow.Loaded += (_, _) => mainWindow.Hide();
-            }
+            UpdateService.StartBackgroundChecks(SettingsService.Current.AutoUpdateEnabled);
         }
         else
         {
@@ -73,6 +82,11 @@ public partial class App : Application
     {
         ClipboardClearService.Stop();
         AutoLockService.Stop();
+        AutofillPipeServer.Stop();
+        UpdateService.Stop();
         base.OnExit(e);
     }
+    
+    private static bool IsAutostartLaunch =>
+        _startupArgs.Any(a => string.Equals(a, "--autostart", StringComparison.OrdinalIgnoreCase));
 }

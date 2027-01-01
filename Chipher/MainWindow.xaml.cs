@@ -7,11 +7,14 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using Chipher.Data;
 using Chipher.Logging;
 using Chipher.Resources;
 using Chipher.Services;
 using Chipher.Views;
+using Velopack;
+using Velopack.Exceptions;
 
 namespace Chipher;
 
@@ -44,6 +47,8 @@ public partial class MainWindow : Window
         Deactivated     += (_, _) => ProfilePopup.IsOpen = false;
 
         LoadUserEmail();
+        UpdateService.UpdateAvailabilityChanged += OnUpdateAvailabilityChanged;
+        ApplyUpdateUi(UpdateService.LastKnownUpdate);
     }
     
     protected override void OnClosing(CancelEventArgs e)
@@ -229,46 +234,72 @@ public partial class MainWindow : Window
         CheckUpdatesIcon.Visibility = Visibility.Visible;
     }
     
+    private const string DefaultUpdateText = "Проверить обновления";
+
+    private static readonly BitmapImage SyncIcon = new(
+        new Uri("pack://application:,,,/Chipher;component/Resources/Images/UI/sync.png"));
+
+    private static readonly BitmapImage UpdateIcon = new(
+        new Uri("pack://application:,,,/Chipher;component/Resources/Images/UI/successfully.png"));
+    
+    private void OnUpdateAvailabilityChanged(UpdateInfo? info)
+    {
+        // событие приходит из фонового потока
+        Dispatcher.InvokeAsync(() => ApplyUpdateUi(info));
+    }
+
+    private void ApplyUpdateUi(UpdateInfo? info)
+    {
+        if (info is null)
+        {
+            UpdateStatusTextBlock.Text = DefaultUpdateText;
+            CheckUpdatesIcon.Source = SyncIcon;
+            CheckForUpdatesButton.SetResourceReference(FrameworkElement.StyleProperty, "SecondaryButtonStyle");
+            return;
+        }
+
+        UpdateStatusTextBlock.Text = $"Доступна {info.TargetFullRelease.Version}";
+        CheckUpdatesIcon.Source = UpdateIcon;
+        CheckForUpdatesButton.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryButtonStyle");
+    }
+
     private async void CheckForUpdatesButton_OnClick(object sender, RoutedEventArgs e)
     {
         CheckForUpdatesButton.IsEnabled = false;
         UpdateStatusTextBlock.Text = "Проверка...";
-        CheckUpdatesIcon.Visibility = Visibility.Hidden;
-        UpdateFill.Width = 0;
 
         try
         {
-            var info = await UpdateService.CheckAsync();
+            var info = await UpdateService.CheckNowAsync();
             if (info is null)
             {
                 UpdateStatusTextBlock.Text = "Актуальная версия";
-                ShowStatusTemporarily("Актуальная версия");
+                await Task.Delay(TimeSpan.FromSeconds(3));
+                ApplyUpdateUi(null);
                 return;
             }
 
-            UpdateStatusTextBlock.Text = $"Доступна версия {info.TargetFullRelease.Version}";
-            UpdateTrack.Visibility = Visibility.Visible;
-
-            await UpdateService.DownloadAsync(info, p =>
-            {
-                Dispatcher.InvokeAsync(() =>
-                {
-                    UpdateFill.Width = UpdateTrack.ActualWidth * p / 100.0;
-                    UpdateStatusTextBlock.Text = $"Загрузка... {p}%";
-                });
-            });
-
-            UpdateStatusTextBlock.Text = "Установка обновления...";
-            UpdateService.ApplyAndRestart(info);
-            // строки ниже не выполнятся — процесс будет перезапущен Velopack
+            UpdateStatusTextBlock.Text = $"Загрузка {info.TargetFullRelease.Version}...";
+            await UpdateService.DownloadAndApplyAsync(info);
+            // после ApplyUpdatesAndRestart код не выполняется — процесс перезапускается
+        }
+        catch (NotInstalledException)
+        {
+            UpdateStatusTextBlock.Text = "Доступно только в установленной версии";
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            ApplyUpdateUi(UpdateService.LastKnownUpdate);
         }
         catch (Exception ex)
         {
             Logs.For("app").Error("Update failed", ex);
             UpdateStatusTextBlock.Text = "Не удалось обновить";
-            ShowStatusTemporarily("Ошибка");
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            ApplyUpdateUi(UpdateService.LastKnownUpdate);
         }
-        
+        finally
+        {
+            CheckForUpdatesButton.IsEnabled = true;
+        }
     }
     
     private void UserAccountBox_Click(object sender, RoutedEventArgs e)
@@ -294,5 +325,11 @@ public partial class MainWindow : Window
     {
         ProfilePopup.IsOpen = false;
         // AuthService.ClearSession(); ... показать LoginView / перезапуск
+    }
+    
+    protected override void OnClosed(EventArgs e)
+    {
+        UpdateService.UpdateAvailabilityChanged -= OnUpdateAvailabilityChanged;
+        base.OnClosed(e);
     }
 }
